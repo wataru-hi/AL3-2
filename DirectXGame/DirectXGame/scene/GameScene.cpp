@@ -94,6 +94,14 @@ void GameScene::Initialize() {
 
 	CameraController::Rect cameraArea = {12.0f, 100 - 12.0f, 6.0f, 6.0f};
 	cameraController->SetMovableArea(cameraArea);
+
+	if (highScore < playTime)
+	{
+		highScore = playTime;
+	}
+
+	playTime = 0;
+
 }
 
 void GameScene::Update() {
@@ -102,6 +110,8 @@ void GameScene::Update() {
 	case Phase::kPlay:
 
 		worldTransformSkydome_.UpdateMatrix();
+
+		playTime += 1.0f / 60.0f;
 
 		// 自キャラの更新
 		player_->Update();
@@ -177,51 +187,7 @@ void GameScene::Update() {
 		break;
 	}
 
-//	worldTransformSkydome_.UpdateMatrix();
-//
-//	// 自キャラの更新
-//	player_->Update();
-//
-//	for (Enemy* enemy : enemies_) {
-//		enemy->Update();
-//	}
-//
-//	// すべての当たり判定を行う
-//	CheckAllCollisions();
-//
-//	if (deathparticles_) {
-//		deathparticles_->Update();
-//	}
-//
-//#ifdef _DEBUG
-//	if (input_->TriggerKey(DIK_0)) {
-//		// フラグをトグル
-//		isDebugCameraActive_ = !isDebugCameraActive_;
-//	}
-//#endif
-//	if (isDebugCameraActive_) {
-//		debugCamera_->Update();
-//		viewProjection_.matView = debugCamera_->GetViewProjection().matView;
-//		viewProjection_.matProjection = debugCamera_->GetViewProjection().matProjection;
-//		// ビュープロジェクションの転送
-//		viewProjection_.TransferMatrix();
-//	} else {
-//		viewProjection_.matView = cameraController->GetViewProjection().matView;
-//		viewProjection_.matProjection = cameraController->GetViewProjection().matProjection;
-//		// ビュープロジェクションの転送
-//		viewProjection_.TransferMatrix();
-//	}
-//
-//	for (std::vector<WorldTransform*>& worldTransformBlockLine : worldTransformBlocks_) {
-//		for (WorldTransform*& worldTransformBlock : worldTransformBlockLine) {
-//			if (!worldTransformBlock)
-//				continue;
-//
-//			worldTransformBlock->UpdateMatrix();
-//		}
-//	}
-//
-//	cameraController->Update();
+
 }
 
 void GameScene::Draw() {
@@ -305,7 +271,7 @@ void GameScene::GenerateBlocks() {
 
 		for (uint32_t j = 0; j < numBlockHorizontal; ++j) {
 
-			if (mapChipField_->GetMapChipTypeByIndex(j, i) == MapChipType::kBlock) {
+			if (mapChipField_->GetMapChipTypeByIndex(j, i) == MapChipType::kBlock || mapChipField_->GetMapChipTypeByIndex(j, i) == MapChipType::goal) {
 				WorldTransform* worldTransform = new WorldTransform();
 				worldTransform->Initialize();
 				worldTransformBlocks_[i][j] = worldTransform;
@@ -343,8 +309,22 @@ void GameScene::ChangePhase() {
 			phase_ = Phase::kDeath;
 			const Vector3& deathParticlesPosition = player_->GetPosition();
 		
-		deathparticles_ = new DeathParticles;
-	deathparticles_->Initialize(modelDeathParticle_, &viewProjection_, deathParticlesPosition);
+			deathparticles_ = new DeathParticles;
+			deathparticles_->Initialize(modelDeathParticle_, &viewProjection_, deathParticlesPosition);
+		}
+
+		if (player_->IsFool())
+		{
+			phase_ = Phase::kDeath;
+			const Vector3& deathParticlesPosition = player_->GetPosition();
+		
+			deathparticles_ = new DeathParticles;
+			deathparticles_->Initialize(modelDeathParticle_, &viewProjection_, deathParticlesPosition);
+		}
+
+		if (player_->IsGool())
+		{
+			phase_ = Phase::kGoal;
 		}
 
 		break;

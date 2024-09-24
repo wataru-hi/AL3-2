@@ -19,6 +19,7 @@ enum class Phase
 {
 	kPlay,	//ゲームプレイ
 	kDeath,	//デス演出
+	kGoal, //ゴール
 };
 
 /// <summary>
@@ -88,6 +89,8 @@ private: // メンバ変数
 	DeathParticles* deathparticles_ = nullptr;
 	Phase phase_;
 	bool finished = false;
+	float playTime = 0.0f;
+	float highScore;
 
 	void GenerateBlocks();
 	void CheckAllCollisions();

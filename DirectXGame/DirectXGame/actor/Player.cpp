@@ -5,6 +5,7 @@
 #include "Input.h"
 #include "MapChipField.h"
 #include "MathUtilityForText.h"
+#include "ImGuiManager.h"
 #include <algorithm>
 #include <cassert>
 #include <numbers>
@@ -56,6 +57,13 @@ void Player::Update() {
 
 	// 旋回制御
 	AnimateTurn();
+
+	ImGui::Begin("player");
+	if(isGool_)
+	{
+		ImGui::Text("a");
+	}
+	ImGui::End();
 
 	// 行列計算
 	worldTransform_.UpdateMatrix();
@@ -143,6 +151,8 @@ void Player::CheckMapCollision(CollisionMapInfo& info) {
 	CheckMapCollisionDown(info);
 	CheckMapCollisionRight(info);
 	CheckMapCollisionLeft(info);
+	FallCheck();
+
 }
 
 void Player::CheckMapCollisionUp(CollisionMapInfo& info) {
@@ -170,12 +180,20 @@ void Player::CheckMapCollisionUp(CollisionMapInfo& info) {
 	if (mapChipType == MapChipType::kBlock && mapChipTypeNext != MapChipType::kBlock) {
 		hit = true;
 	}
+	if (mapChipType == MapChipType::goal && mapChipTypeNext != MapChipType::goal)
+	{
+		isGool_ = true;
+	}
 	// 右上点の判定
 	indexSet = mapChipField_->GetMapChipIndexSetByPosition(positionsNew[kRightTop]);
 	mapChipType = mapChipField_->GetMapChipTypeByIndex(indexSet.xIndex, indexSet.yIndex);
 	mapChipTypeNext = mapChipField_->GetMapChipTypeByIndex(indexSet.xIndex, indexSet.yIndex + 1);
 	if (mapChipType == MapChipType::kBlock && mapChipTypeNext != MapChipType::kBlock) {
 		hit = true;
+	}
+	if (mapChipType == MapChipType::goal && mapChipTypeNext != MapChipType::goal)
+	{
+		isGool_ = true;
 	}
 
 	// ブロックにヒット？
@@ -217,12 +235,20 @@ void Player::CheckMapCollisionDown(CollisionMapInfo& info) {
 	if (mapChipType == MapChipType::kBlock && mapChipTypeNext != MapChipType::kBlock) {
 		hit = true;
 	}
+	if (mapChipType == MapChipType::goal && mapChipTypeNext != MapChipType::goal)
+	{
+		isGool_ = true;
+	}
 	// 右下点の判定
 	indexSet = mapChipField_->GetMapChipIndexSetByPosition(positionsNew[kRightBottom]);
 	mapChipType = mapChipField_->GetMapChipTypeByIndex(indexSet.xIndex, indexSet.yIndex);
 	mapChipTypeNext = mapChipField_->GetMapChipTypeByIndex(indexSet.xIndex, indexSet.yIndex - 1);
 	if (mapChipType == MapChipType::kBlock && mapChipTypeNext != MapChipType::kBlock) {
 		hit = true;
+	}
+	if (mapChipType == MapChipType::goal && mapChipTypeNext != MapChipType::goal)
+	{
+		isGool_ = true;
 	}
 
 	// ブロックにヒット？
@@ -264,12 +290,20 @@ void Player::CheckMapCollisionRight(CollisionMapInfo& info) {
 	if (mapChipType == MapChipType::kBlock && mapChipTypeNext != MapChipType::kBlock) {
 		hit = true;
 	}
+	if (mapChipType == MapChipType::goal && mapChipTypeNext != MapChipType::goal)
+	{
+		isGool_ = true;
+	}
 	// 右下点の判定
 	indexSet = mapChipField_->GetMapChipIndexSetByPosition(positionsNew[kRightBottom]);
 	mapChipType = mapChipField_->GetMapChipTypeByIndex(indexSet.xIndex, indexSet.yIndex);
 	mapChipTypeNext = mapChipField_->GetMapChipTypeByIndex(indexSet.xIndex - 1, indexSet.yIndex);
 	if (mapChipType == MapChipType::kBlock && mapChipTypeNext != MapChipType::kBlock) {
 		hit = true;
+	}
+	if (mapChipType == MapChipType::goal && mapChipTypeNext != MapChipType::goal)
+	{
+		isGool_ = true;
 	}
 
 	// ブロックにヒット？
@@ -311,12 +345,20 @@ void Player::CheckMapCollisionLeft(CollisionMapInfo& info) {
 	if (mapChipType == MapChipType::kBlock && mapChipTypeNext != MapChipType::kBlock) {
 		hit = true;
 	}
+	if (mapChipType == MapChipType::goal && mapChipTypeNext != MapChipType::goal)
+	{
+		isGool_ = true;
+	}
 	// 左下点の判定
 	indexSet = mapChipField_->GetMapChipIndexSetByPosition(positionsNew[kLeftBottom]);
 	mapChipType = mapChipField_->GetMapChipTypeByIndex(indexSet.xIndex, indexSet.yIndex);
 	mapChipTypeNext = mapChipField_->GetMapChipTypeByIndex(indexSet.xIndex + 1, indexSet.yIndex);
 	if (mapChipType == MapChipType::kBlock && mapChipTypeNext != MapChipType::kBlock) {
 		hit = true;
+	}
+	if (mapChipType == MapChipType::goal && mapChipTypeNext != MapChipType::goal)
+	{
+		isGool_ = true;
 	}
 
 	// ブロックにヒット？
@@ -331,6 +373,14 @@ void Player::CheckMapCollisionLeft(CollisionMapInfo& info) {
 			info.move.x = std::min(0.0f, rect.right - worldTransform_.translation_.x + (kWidth / 2.0f + kBlank));
 			info.hitWall = true;
 		}
+	}
+}
+
+void Player::FallCheck()
+{
+	if (worldTransform_.translation_.y < 0.0f)
+	{
+		isFool_ = true;
 	}
 }
 

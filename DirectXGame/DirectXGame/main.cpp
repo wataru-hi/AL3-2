@@ -16,7 +16,6 @@ enum class Scene {
 
 	kTitle,
 	kGame,
-
 };
 
 Scene scene = Scene::kUnknown;

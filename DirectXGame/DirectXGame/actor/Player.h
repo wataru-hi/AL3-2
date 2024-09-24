@@ -51,6 +51,8 @@ public:
 	const Vector3& GetPosition() const { return worldTransform_.translation_; }
 	AABB getAABB();
 	bool IsDead() const { return isDead_; }
+	bool IsFool() const { return isFool_; }
+	bool IsGool() const { return isGool_; }
 
 private:
 	static inline const float kAcceleration = 0.1f;
@@ -84,6 +86,8 @@ private:
 	float turnTimer_ = 0.0f;
 	MapChipField* mapChipField_ = nullptr;
 	bool isDead_ = false;
+	bool isFool_ = false;
+	bool isGool_ = false;
 
 	void InputMove();
 	void CheckMapCollision(CollisionMapInfo& info);
@@ -91,6 +95,7 @@ private:
 	void CheckMapCollisionDown(CollisionMapInfo& info);
 	void CheckMapCollisionRight(CollisionMapInfo& info);
 	void CheckMapCollisionLeft(CollisionMapInfo& info);
+	void FallCheck();
 	void UpdateOnGround(const CollisionMapInfo& info);
 	void AnimateTurn();
 
