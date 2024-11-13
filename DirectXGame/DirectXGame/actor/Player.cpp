@@ -58,12 +58,6 @@ void Player::Update() {
 	// 旋回制御
 	AnimateTurn();
 
-	ImGui::Begin("player");
-	if(isGool_)
-	{
-		ImGui::Text("a");
-	}
-	ImGui::End();
 
 	// 行列計算
 	worldTransform_.UpdateMatrix();

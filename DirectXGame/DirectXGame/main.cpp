@@ -10,6 +10,8 @@
 GameScene* gameScene = nullptr;
 TitleScene* titleScene = nullptr;
 
+
+
 enum class Scene {
 	
 	kUnknown = 0,

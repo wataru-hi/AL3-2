@@ -185,6 +185,25 @@ void GameScene::Update() {
 		}
 
 		break;
+		
+	case Phase::kGoal:
+		worldTransformSkydome_.UpdateMatrix();
+
+		for (Enemy* enemy : enemies_) {
+			enemy->Update();
+		}
+		cameraController->Update();
+
+		for (std::vector<WorldTransform*>& worldTransformBlockLine : worldTransformBlocks_) {
+			for (WorldTransform*& worldTransformBlock : worldTransformBlockLine) {
+				if (!worldTransformBlock)
+					continue;
+
+				worldTransformBlock->UpdateMatrix();
+			}
+		}
+
+		finished = true;
 	}
 
 
@@ -325,6 +344,10 @@ void GameScene::ChangePhase() {
 		if (player_->IsGool())
 		{
 			phase_ = Phase::kGoal;
+
+			const Vector3& deathParticlesPosition = player_->GetPosition();
+			deathparticles_ = new DeathParticles;
+			deathparticles_->Initialize(modelDeathParticle_, &viewProjection_, deathParticlesPosition);
 		}
 
 		break;
