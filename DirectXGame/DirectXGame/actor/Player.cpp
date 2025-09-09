@@ -5,26 +5,37 @@
 #include "Input.h"
 #include "MapChipField.h"
 #include "MathUtilityForText.h"
+
 #include <algorithm>
 #include <cassert>
 #include <numbers>
 
-void Player::Initialize(Model* model, ViewProjection* viewProjection, const Vector3& position) 
-{
+void Player::Initialize(Model* model, Model* ghost, ViewProjection* viewProjection, const Vector3& position) {
 
 	// NULLポインタチェック
 	assert(model);
 
 	model_ = model;
 
+	ghostModel_ = ghost;
+
 	// ワールド変換の初期化
 	worldTransform_.Initialize();
 	worldTransform_.translation_ = position;
 	worldTransform_.rotation_.y = std::numbers::pi_v<float> / 2.0f;
 	viewProjection_ = viewProjection;
+
+	 noClipWorldTransform_.Initialize();
+	noClipWorldTransform_.translation_ = position;
+	noClipWorldTransform_.rotation_.y = std::numbers::pi_v<float> / 2.0f;
+
+	startPos = position;
 }
 
 void Player::Update() {
+
+	if (Input::GetInstance()->PushKey(DIK_R))
+		worldTransform_.translation_ = startPos;
 
 	// 移動入力
 	InputMove();
@@ -36,7 +47,8 @@ void Player::Update() {
 	collisionMapInfo.hitWall = false;
 
 	// マップ衝突チェック
-	CheckMapCollision(collisionMapInfo);
+	if (!isNoClip_)
+		CheckMapCollision(collisionMapInfo);
 
 	// 移動
 	worldTransform_.translation_ += collisionMapInfo.move;
@@ -51,28 +63,37 @@ void Player::Update() {
 		velocity_.x *= (1.0f - kAttenuationWall);
 	}
 
-	// 接地判定
+	
 	UpdateOnGround(collisionMapInfo);
 
 	// 旋回制御
 	AnimateTurn();
 
+	if (isNoClip_) {
+		// 浮遊モード
+		noClipWorldTransform_.translation_ += velocity_;
+		noClipWorldTransform_.UpdateMatrix();
+	}
+
 	// 行列計算
 	worldTransform_.UpdateMatrix();
 }
 
-void Player::Draw() { model_->Draw(worldTransform_, *viewProjection_); }
+void Player::Draw() { 
+	if (!isNoClip_)
+		model_->Draw(worldTransform_, *viewProjection_);
+	else
+		ghostModel_->Draw(worldTransform_, *viewProjection_);
+}
 
-void Player::OnCollision(const Enemy* enemy)
-{
+void Player::OnCollision(const Enemy* enemy) {
 	(void)enemy;
 
 	velocity_ += {0.0f, 1.0f, 0.0f};
 }
 
-AABB Player::getAABB()
-{
-	Vector3 worldPos  = GetWorldPosition(worldTransform_.matWorld_);
+AABB Player::getAABB() {
+	Vector3 worldPos = GetWorldPosition(worldTransform_.matWorld_);
 
 	AABB aabb;
 
@@ -82,57 +103,91 @@ AABB Player::getAABB()
 }
 
 void Player::InputMove() {
-	if (onGround_) {
+	if (Input::GetInstance()->TriggerKey(DIK_Q))
+		isNoClip_ = !isNoClip_;
 
-		// 左右移動操作
-		if (Input::GetInstance()->PushKey(DIK_RIGHT) || Input::GetInstance()->PushKey(DIK_LEFT)) {
-
-			// 左右加速
-			Vector3 acceleration = {};
-			if (Input::GetInstance()->PushKey(DIK_RIGHT)) {
-
-				if (velocity_.x < 0.0f) {
-					// 旋回の最初は移動減衰をかける
-					velocity_.x *= (1.0f - kAttenuation);
-				}
-				acceleration.x += kAcceleration / 60.0f;
-				if (lrDirection_ != LRDirection::kRight) {
-					lrDirection_ = LRDirection::kRight;
-					turnFirstRotationY_ = worldTransform_.rotation_.y;
-					turnTimer_ = kTimeTurn;
-				}
-			} else if (Input::GetInstance()->PushKey(DIK_LEFT)) {
-				if (velocity_.x > 0.0f) {
-					// 旋回の最初は移動減衰をかける
-					velocity_.x *= (1.0f - kAttenuation);
-				}
-				acceleration.x -= kAcceleration / 60.0f;
-				if (lrDirection_ != LRDirection::kLeft) {
-					lrDirection_ = LRDirection::kLeft;
-					turnFirstRotationY_ = worldTransform_.rotation_.y;
-					turnTimer_ = kTimeTurn;
-				}
+	if (isNoClip_) {
+		// 浮遊モード：上下左右自由移動
+		velocity_ = {0, 0, 0};
+		if (Input::GetInstance()->PushKey(DIK_W)) {
+			velocity_.y += kAcceleration;
+		}
+		if (Input::GetInstance()->PushKey(DIK_S)) {
+			velocity_.y -= kAcceleration;
+		}
+		if (Input::GetInstance()->PushKey(DIK_A)) {
+			velocity_.x -= kAcceleration;
+			if (lrDirection_ != LRDirection::kLeft) {
+				lrDirection_ = LRDirection::kLeft;
+				turnFirstRotationY_ = worldTransform_.rotation_.y;
+				turnTimer_ = kTimeTurn;
 			}
-			velocity_ += acceleration;
-			velocity_.x = std::clamp(velocity_.x, -kLimitRunSpeed, kLimitRunSpeed);
-		} else {
-			// 非入力時は移動減衰をかける
-			velocity_.x *= (1.0f - kAttenuation);
 		}
-		// ほぼ0の場合に0にする
-		if (std::abs(velocity_.x) <= 0.0001f) {
-			velocity_.x = 0.0f;
+		if (Input::GetInstance()->PushKey(DIK_D)) {
+			velocity_.x += kAcceleration;
+			if (lrDirection_ != LRDirection::kRight) {
+				lrDirection_ = LRDirection::kRight;
+				turnFirstRotationY_ = worldTransform_.rotation_.y;
+				turnTimer_ = kTimeTurn;
+			}
 		}
 
-		if (Input::GetInstance()->PushKey(DIK_UP)) {
-			// ジャンプ初速
-			velocity_ += Vector3(0, kJumpAcceleration / 60.0f, 0);
-		}
+		velocity_.x = std::clamp(velocity_.x, -kLimitRunSpeed, kLimitRunSpeed);
+		// Z軸方向の移動も必要なら追加
 	} else {
 
-		// 落下速度
-		velocity_ += Vector3(0, -kGravityAcceleration / 60.0f, 0);
-		velocity_.y = std::max(velocity_.y, -kLimitFallSpeed);
+		if (onGround_) {
+
+			// 左右移動操作
+			if (Input::GetInstance()->PushKey(DIK_A) || Input::GetInstance()->PushKey(DIK_D)) {
+
+				// 左右加速
+				Vector3 acceleration = {};
+				if (Input::GetInstance()->PushKey(DIK_D)) {
+
+					if (velocity_.x < 0.0f) {
+						// 旋回の最初は移動減衰をかける
+						//velocity_.x *= (1.0f - kAttenuation);
+					}
+					acceleration.x += kAcceleration / 60.0f;
+					if (lrDirection_ != LRDirection::kRight) {
+						lrDirection_ = LRDirection::kRight;
+						turnFirstRotationY_ = worldTransform_.rotation_.y;
+						turnTimer_ = kTimeTurn;
+					}
+				} else if (Input::GetInstance()->PushKey(DIK_A)) {
+					if (velocity_.x > 0.0f) {
+						// 旋回の最初は移動減衰をかける
+						//velocity_.x *= (1.0f - kAttenuation);
+					}
+					acceleration.x -= kAcceleration / 60.0f;
+					if (lrDirection_ != LRDirection::kLeft) {
+						lrDirection_ = LRDirection::kLeft;
+						turnFirstRotationY_ = worldTransform_.rotation_.y;
+						turnTimer_ = kTimeTurn;
+					}
+				}
+				velocity_ += acceleration;
+				velocity_.x = std::clamp(velocity_.x, -kLimitRunSpeed, kLimitRunSpeed);
+			} else {
+				// 非入力時は移動減衰をかける
+				velocity_.x *= (1.0f - kAttenuation);
+			}
+			// ほぼ0の場合に0にする
+			if (std::abs(velocity_.x) <= 0.0001f) {
+				velocity_.x = 0.0f;
+			}
+
+			if (Input::GetInstance()->PushKey(DIK_W)) {
+				// ジャンプ初速
+				velocity_ += Vector3(0, kJumpAcceleration / 60.0f, 0);
+			}
+		} else {
+
+			// 落下速度
+			velocity_ += Vector3(0, -kGravityAcceleration / 60.0f, 0);
+			velocity_.y = std::max(velocity_.y, -kLimitFallSpeed);
+		}
 	}
 }
 

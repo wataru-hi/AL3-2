@@ -64,6 +64,7 @@ private: // メンバ変数
 	std::list<Enemy*> enemies_;
 	// モデルデータ
 	Model* modelPlayer_ = nullptr;
+	Model* modelGhostPlayer_ = nullptr;
 	Model* modelEnemy_ = nullptr;
 	Model* modelBlock_ = nullptr;
 	Model* modelSkydome_ = nullptr;

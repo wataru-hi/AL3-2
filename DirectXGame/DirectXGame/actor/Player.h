@@ -35,7 +35,7 @@ public:
 	/// </summary>
 	/// <param name="model">モデル</param>
 	/// <param name="viewProjection">ビュープロジェクション</param>
-	void Initialize(Model* model, ViewProjection* viewProjection, const Vector3& position);
+	void Initialize(Model* model, Model* ghost, ViewProjection* viewProjection, const Vector3& position);
 
 	void Update();
 
@@ -53,7 +53,7 @@ public:
 
 private:
 	static inline const float kAcceleration = 0.1f;
-	static inline const float kAttenuation = 0.05f;
+	static inline const float kAttenuation = 0.2f;
 	static inline const float kJumpAcceleration = 20.0f;
 	static inline const float kGravityAcceleration = 0.98f;
 	static inline const float kAttenuationWall = 0.2f;
@@ -66,6 +66,8 @@ private:
 	static inline const float kBlank = 0.04f;
 	static inline const float kGroundSearchHeight = 0.06f;
 
+	bool isNoClip_ = false;
+
 	struct CollisionMapInfo {
 		bool ceiling = false;
 		bool landing = false;
@@ -74,6 +76,8 @@ private:
 	};
 
 	Model* model_ = nullptr;
+	Model* ghostModel_ = nullptr;
+	WorldTransform noClipWorldTransform_;
 	WorldTransform worldTransform_;
 	ViewProjection* viewProjection_ = nullptr;
 	Vector3 velocity_ = {};
@@ -82,6 +86,8 @@ private:
 	float turnFirstRotationY_ = 0.0f;
 	float turnTimer_ = 0.0f;
 	MapChipField* mapChipField_ = nullptr;
+
+	Vector3 startPos;
 
 	void InputMove();
 	void CheckMapCollision(CollisionMapInfo& info);

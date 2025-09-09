@@ -46,6 +46,7 @@ void GameScene::Initialize() {
 
 	// 3Dモデルの生成
 	modelPlayer_ = Model::CreateFromOBJ("player");
+	modelGhostPlayer_ = Model::CreateFromOBJ("ghost");
 	modelEnemy_ = Model::CreateFromOBJ("enemy");
 	modelBlock_ = Model::CreateFromOBJ("block");
 	modelSkydome_ = Model::CreateFromOBJ("SkyDome", true);
@@ -53,13 +54,13 @@ void GameScene::Initialize() {
 
 	// マップチップフィールドの生成
 	mapChipField_ = new MapChipField;
-	mapChipField_->LoadMapChipCsv("Resources/blocks.csv");
+	mapChipField_->LoadMapChipCsv("Resources/stage1.csv");
 
 	// 自キャラの生成
 	player_ = new Player();
 	// 自キャラの初期化
 	Vector3 playerPosition = mapChipField_->GetMapChipPositionByIndex(5, 16);
-	player_->Initialize(modelPlayer_, &viewProjection_, playerPosition);
+	player_->Initialize(modelPlayer_, modelGhostPlayer_, &viewProjection_, playerPosition);
 	player_->SetMapChipField(mapChipField_);
 
 	////敵キャラの生成(一体のみ
@@ -68,14 +69,14 @@ void GameScene::Initialize() {
 	//Vector3 enemyPosition = mapChipField_->GetMapChipPositionByIndex(10, 18);
 	//enemy_->Initialize(modelEnemy_, &viewProjection_, enemyPosition);
 
-	for (int32_t i = 0; i < 4; ++i)
+	/*for (int32_t i = 0; i < 4; ++i)
 	{
 		Enemy* newEnemy = new Enemy();
 		Vector3 enemyPosition = mapChipField_->GetMapChipPositionByIndex(12 + i, 16);
 		newEnemy->Initialize(modelEnemy_, &viewProjection_, enemyPosition);
 
 		enemies_.push_back(newEnemy);
-	}
+	}*/
 
 	deathparticles_ = new DeathParticles;
 	deathparticles_->Initialize(modelDeathParticle_, &viewProjection_, player_->GetPosition());
